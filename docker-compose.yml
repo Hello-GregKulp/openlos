@@ -1,0 +1,22 @@
+services:
+  openlos:
+    build:
+      context: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-file:/data/openlos.db}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-OpenLOS <no-reply@localhost>}
+    ports:
+      - "${OPENLOS_HOST_PORT:-3000}:3000"
+    volumes:
+      - openlos-sqlite:/data
+
+volumes:
+  openlos-sqlite:

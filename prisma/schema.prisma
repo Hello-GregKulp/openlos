@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Letter {
+  id            String          @id @default(cuid())
+  title         String
+  candidateName String
+  status        String          @default("draft")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  draft         LetterDraft?
+  versions      LetterVersion[]
+}
+
+model LetterDraft {
+  id        String   @id @default(cuid())
+  letterId  String   @unique
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  letter    Letter   @relation(fields: [letterId], references: [id], onDelete: Cascade)
+}
+
+model LetterVersion {
+  id                String             @id @default(cuid())
+  letterId          String
+  versionNumber     Int
+  contentSnapshot   String
+  contentHash       String
+  frozenAt          DateTime
+  createdAt         DateTime           @default(now())
+  letter            Letter             @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  signatureRequests SignatureRequest[]
+  endorsements      Endorsement[]
+  exports           ExportRecord[]
+
+  @@unique([letterId, versionNumber])
+}
+
+model SignatureRequest {
+  id              String         @id @default(cuid())
+  letterVersionId String
+  email           String
+  token           String         @unique
+  status          String         @default("pending")
+  sentAt          DateTime
+  expiresAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  letterVersion   LetterVersion  @relation(fields: [letterVersionId], references: [id], onDelete: Cascade)
+  endorsement     Endorsement?
+}
+
+model Endorsement {
+  id                    String            @id @default(cuid())
+  letterVersionId        String
+  signatureRequestId     String?           @unique
+  fullName              String
+  roleTitle             String
+  relationship          String
+  contactInfo           String?
+  signatureType         String
+  signatureValue        String
+  endorsementExpiresAt  DateTime
+  signedAt              DateTime
+  status                String            @default("active")
+  createdAt             DateTime          @default(now())
+  letterVersion         LetterVersion     @relation(fields: [letterVersionId], references: [id], onDelete: Cascade)
+  signatureRequest      SignatureRequest? @relation(fields: [signatureRequestId], references: [id], onDelete: SetNull)
+}
+
+model ExportRecord {
+  id              String        @id @default(cuid())
+  letterVersionId String
+  format          String
+  generatedAt     DateTime
+  contentHash     String
+  createdAt       DateTime      @default(now())
+  letterVersion   LetterVersion @relation(fields: [letterVersionId], references: [id], onDelete: Cascade)
+}
+
+model AuditEvent {
+  id         String   @id @default(cuid())
+  entityType String
+  entityId   String
+  eventType  String
+  metadata   String
+  createdAt  DateTime @default(now())
+}
