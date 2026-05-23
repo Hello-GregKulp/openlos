@@ -2,15 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Archive,
-  FilePenLine,
-  FileText,
-  Home,
-  Info,
-  MailPlus,
-  PackageOpen,
-} from "lucide-react";
+import { FilePlus2, FolderOpen, Home, Settings } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,21 +14,33 @@ import {
 } from "@/components/ui/tooltip";
 
 const navItems = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/letters", label: "Letters", icon: FileText },
-  { href: "/letters/new", label: "Draft", icon: FilePenLine },
   {
-    href: "/letters/letter_gregory_support/versions/version_gregory_support_v1",
-    label: "Frozen",
-    icon: Archive,
+    href: "/",
+    label: "Home",
+    icon: Home,
+    isActive: (pathname: string) => pathname === "/",
   },
   {
-    href: "/letters/letter_gregory_support/versions/version_gregory_support_v1/signers",
-    label: "Requests",
-    icon: MailPlus,
+    href: "/letters",
+    label: "Open File",
+    icon: FolderOpen,
+    isActive: (pathname: string) =>
+      pathname === "/letters" ||
+      (pathname.startsWith("/letters/") && pathname !== "/letters/new") ||
+      pathname.startsWith("/exports"),
   },
-  { href: "/exports/version_gregory_support_v1", label: "Exports", icon: PackageOpen },
-  { href: "/about", label: "About", icon: Info },
+  {
+    href: "/letters/new",
+    label: "Create New",
+    icon: FilePlus2,
+    isActive: (pathname: string) => pathname === "/letters/new",
+  },
+  {
+    href: "/settings/connectivity",
+    label: "Settings",
+    icon: Settings,
+    isActive: (pathname: string) => pathname.startsWith("/settings"),
+  },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -56,8 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <nav className="flex flex-1 flex-col items-center gap-2">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active =
-                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const active = item.isActive(pathname);
               return (
                 <Tooltip key={item.href}>
                   <TooltipTrigger asChild>
@@ -85,10 +88,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               OpenLOS
             </Link>
             <nav className="flex items-center gap-1">
-              {navItems.slice(0, 5).map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
+                const active = item.isActive(pathname);
                 return (
-                  <Button asChild variant="ghost" size="icon" key={item.href}>
+                  <Button
+                    asChild
+                    variant={active ? "secondary" : "ghost"}
+                    size="icon"
+                    key={item.href}
+                  >
                     <Link href={item.href} aria-label={item.label}>
                       <Icon />
                     </Link>

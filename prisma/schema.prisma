@@ -19,12 +19,16 @@ model Letter {
 }
 
 model LetterDraft {
-  id        String   @id @default(cuid())
-  letterId  String   @unique
-  content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  letter    Letter   @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  id              String         @id @default(cuid())
+  letterId        String         @unique
+  sourceVersionId String?
+  content         String
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  letter          Letter         @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  sourceVersion   LetterVersion? @relation("DraftSourceVersion", fields: [sourceVersionId], references: [id], onDelete: SetNull)
+
+  @@index([sourceVersionId])
 }
 
 model LetterVersion {
@@ -39,6 +43,7 @@ model LetterVersion {
   signatureRequests SignatureRequest[]
   endorsements      Endorsement[]
   exports           ExportRecord[]
+  derivedDrafts     LetterDraft[]      @relation("DraftSourceVersion")
 
   @@unique([letterId, versionNumber])
 }
@@ -92,4 +97,11 @@ model AuditEvent {
   eventType  String
   metadata   String
   createdAt  DateTime @default(now())
+}
+
+model LocalSetting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

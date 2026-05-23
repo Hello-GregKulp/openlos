@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 
+import { getSmtpConfig, type SmtpConfig } from "@/lib/config";
 import {
   endorsementRequestHtml,
   endorsementRequestSubject,
@@ -8,48 +9,79 @@ import {
 
 type SendEndorsementRequestInput = {
   candidateName: string;
-  signerEmail: string;
+  supporterEmail: string;
   reviewUrl: string;
   versionNumber: number;
   contentHash: string;
+  requestExpiresAt: string;
+  message?: string;
 };
 
-function createTransport() {
-  if (process.env.SMTP_HOST) {
-    return nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
-      secure: Number(process.env.SMTP_PORT ?? 587) === 465,
-      auth:
-        process.env.SMTP_USER && process.env.SMTP_PASS
-          ? {
-              user: process.env.SMTP_USER,
-              pass: process.env.SMTP_PASS,
-            }
-          : undefined,
-    });
+type SendSmtpTestInput = {
+  recipient: string;
+};
+
+async function createTransport() {
+  const config = await getSmtpConfig();
+
+  if (!config.configured) {
+    throw new Error("SMTP is not configured.");
   }
 
-  return nodemailer.createTransport({
-    jsonTransport: true,
-  });
+  return {
+    config,
+    transport: nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.securityMode === "ssl",
+      ignoreTLS: config.securityMode === "none",
+      requireTLS: config.securityMode === "starttls",
+      auth:
+        config.username && config.password
+          ? {
+              user: config.username,
+              pass: config.password,
+            }
+          : undefined,
+    }),
+  };
 }
 
 export async function sendEndorsementRequestEmail(input: SendEndorsementRequestInput) {
-  const from = process.env.SMTP_FROM || "OpenLOS <no-reply@localhost>";
+  const { config, transport } = await createTransport();
   const subject = endorsementRequestSubject(input.candidateName);
 
-  const result = await createTransport().sendMail({
-    from,
-    to: input.signerEmail,
+  const result = await transport.sendMail({
+    from: config.from,
+    to: input.supporterEmail,
     subject,
     text: endorsementRequestText(input),
     html: endorsementRequestHtml(input),
   });
 
+  return formatSendResult(result, config);
+}
+
+export async function sendSmtpTestEmail(input: SendSmtpTestInput) {
+  const { config, transport } = await createTransport();
+  const result = await transport.sendMail({
+    from: config.from,
+    to: input.recipient,
+    subject: "OpenLOS SMTP test",
+    text:
+      "OpenLOS sent this test email using your configured SMTP settings. No external account was created by OpenLOS.",
+    html:
+      "<p>OpenLOS sent this test email using your configured SMTP settings.</p><p>No external account was created by OpenLOS.</p>",
+  });
+
+  return formatSendResult(result, config);
+}
+
+function formatSendResult(result: Awaited<ReturnType<nodemailer.Transporter["sendMail"]>>, config: SmtpConfig) {
   return {
     messageId: result.messageId,
     envelope: result.envelope,
-    transport: process.env.SMTP_HOST ? "smtp" : "json",
+    transport: "smtp",
+    host: config.host,
   };
 }

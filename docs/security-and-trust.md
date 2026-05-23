@@ -16,11 +16,11 @@ Each frozen version stores a content hash. The hash helps detect whether the exp
 
 ## Tokenized Links
 
-Signer review links should use high-entropy tokens and refer to a specific frozen version. Tokens should expire when configured. The MVP schema supports tokens and expiration, but production-grade token generation, storage hardening, and revocation remain follow-up work.
+Supporter review links should use high-entropy tokens and refer to a specific frozen version. Tokens automatically expire after 3 months. Production-grade storage hardening and revocation remain follow-up work.
 
 ## Endorsement Expiration
 
-Supporters can set an endorsement expiration date. Expired endorsements should not be treated as active. They may remain visible as expired so the record is not silently erased.
+Supporters can set an endorsement expiration date from 14 days to 1 year, defaulting to 3 months from signing. Expired endorsements should not be treated as active. They may remain visible as expired so the record is not silently erased.
 
 ## Supporter-Controlled Validity
 
@@ -32,7 +32,7 @@ Typed and drawn signatures in OpenLOS are attestations. They are limited signals
 
 ## No Identity Verification in MVP
 
-The MVP does not prove that a signer controls a professional identity. Email delivery can provide a weak contact signal, but it is not identity proof.
+The MVP does not prove that a supporter controls a professional identity. Email delivery can provide a weak contact signal, but it is not identity proof.
 
 ## No Legal E-Signature Compliance
 
@@ -40,7 +40,7 @@ OpenLOS must not claim legal e-signature compliance without an explicit project 
 
 ## Future Revocation Considerations
 
-Future work should define how a signer can revoke or update an endorsement, how revocation appears in exports, and whether previously generated exports can be marked stale.
+Future work should define how a supporter can revoke or update an endorsement, how revocation appears in exports, and whether previously generated exports can be marked stale.
 
 ## Export Tampering Limitations
 

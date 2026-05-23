@@ -1,161 +1,95 @@
 import Link from "next/link";
-import {
-  Archive,
-  ArrowRight,
-  FilePenLine,
-  FileText,
-  MailCheck,
-  PackageOpen,
-  ShieldCheck,
-} from "lucide-react";
+import { FilePlus2, FolderOpen } from "lucide-react";
 
-import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { mockEndorsements, mockLetter, mockSignatureRequests } from "@/lib/mock-data";
+import { getHomeSummary } from "@/lib/openlos-data";
 
-const flow = [
-  { label: "Draft", icon: FilePenLine, href: "/letters/letter_gregory_support" },
-  {
-    label: "Freeze",
-    icon: Archive,
-    href: "/letters/letter_gregory_support/versions/version_gregory_support_v1",
-  },
-  {
-    label: "Request",
-    icon: MailCheck,
-    href: "/letters/letter_gregory_support/versions/version_gregory_support_v1/signers",
-  },
-  { label: "Export", icon: PackageOpen, href: "/exports/version_gregory_support_v1" },
-];
+export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const activeEndorsements = mockEndorsements.filter(
-    (endorsement) => endorsement.status === "active",
-  ).length;
+export default async function HomePage() {
+  const summary = await getHomeSummary();
 
   return (
-    <>
-      <PageHeader
-        eyebrow="Local-first endorsement workspace"
-        title="Open Letter of Support"
-        description="Create a reusable professional support letter, freeze exact versions, request human endorsements, and export a provenance-aware artifact."
-        status="foundation"
-      >
-        <Button asChild>
-          <Link href="/letters/new">
-            <FileText />
-            New letter
-          </Link>
-        </Button>
-      </PageHeader>
+    <section className="mx-auto grid w-full max-w-6xl gap-8 px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
+      <header className="grid gap-3">
+        <p className="text-xs font-medium uppercase text-muted-foreground">OpenLOS</p>
+        <h1 className="font-serif text-4xl font-semibold tracking-normal text-foreground sm:text-5xl">
+          Open Letter of Support
+        </h1>
+      </header>
 
-      <section className="grid gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[1.25fr_0.75fr] lg:px-12">
-        <div className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <CardTitle>{mockLetter.title}</CardTitle>
-                  <CardDescription>Candidate: {mockLetter.candidateName}</CardDescription>
-                </div>
-                <Badge variant="outline">{mockLetter.status}</Badge>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-4 sm:grid-cols-4">
-                {flow.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      href={item.href}
-                      className="rounded-lg border bg-background p-4 transition-colors hover:bg-accent"
-                      key={item.label}
-                    >
-                      <Icon className="mb-6 size-5 text-muted-foreground" />
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium">{item.label}</span>
-                        <ArrowRight className="size-4 text-muted-foreground" />
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
+      <Card className="w-full shadow-document">
+        <CardContent className="p-0">
+          <div className="grid gap-0 sm:grid-cols-4">
+            <StatusMetric label="Letters" value={String(summary.letterCount)} />
+            <StatusMetric label="Active drafts" value={String(summary.activeDraftCount)} />
+            <StatusMetric label="Frozen versions" value={String(summary.frozenVersionCount)} />
+            <StatusMetric label="Endorsements" value={String(summary.endorsementCount)} />
+          </div>
+        </CardContent>
+      </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Trust posture</CardTitle>
-              <CardDescription>
-                The MVP centers provenance over claims. It records what was endorsed,
-                when it was frozen, and whether endorsements remain active.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-3">
-              {[
-                ["Frozen version", "Immutable content snapshot with SHA-256 hash."],
-                ["Signer agency", "Supporters can choose expiration and relationship context."],
-                ["Export clarity", "PDF/DOCX artifacts include visible metadata footer."],
-              ].map(([title, body]) => (
-                <div className="rounded-lg border bg-muted/25 p-4" key={title}>
-                  <ShieldCheck className="mb-3 size-5 text-muted-foreground" />
-                  <h3 className="text-sm font-medium">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">{body}</p>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-
-        <aside className="grid gap-6 content-start">
-          <Card>
-            <CardHeader>
-              <CardTitle>Status</CardTitle>
-              <CardDescription>Current local workspace snapshot.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <Metric label="Frozen versions" value="1" />
-              <Metric label="Requests sent" value={String(mockSignatureRequests.length)} />
-              <Metric label="Active endorsements" value={String(activeEndorsements)} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Legal boundary</CardTitle>
-              <CardDescription>
-                OpenLOS records attestations and endorsements. It is not legal
-                e-signature software.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild variant="outline" className="w-full">
-                <Link href="/about">Read project notes</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </aside>
-      </section>
-    </>
+      <div className="grid gap-5 md:grid-cols-2">
+        <PrimaryHomeCard
+          href="/letters/new"
+          icon={<FilePlus2 className="size-7" />}
+          title="Create New"
+          body="Start a new local letter file with its own draft and version history."
+        />
+        <PrimaryHomeCard
+          href="/letters"
+          icon={<FolderOpen className="size-7" />}
+          title="Open File"
+          body="Browse all saved letters in SQLite and open a specific workspace."
+        />
+      </div>
+    </section>
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function StatusMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <div className="flex items-end justify-between gap-4">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        <span className="font-serif text-3xl">{value}</span>
+    <div className="border-b p-5 sm:border-b-0 sm:border-r sm:last:border-r-0">
+      <p className="text-xs font-medium uppercase text-muted-foreground">{label}</p>
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <span className="text-lg font-medium text-foreground">{value}</span>
+        <Badge variant="muted">local</Badge>
       </div>
-      <Separator className="mt-3" />
     </div>
+  );
+}
+
+function PrimaryHomeCard({
+  href,
+  icon,
+  title,
+  body,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+}) {
+  return (
+    <Link href={href} className="group block">
+      <Card className="min-h-[250px] transition-colors hover:bg-muted/25">
+        <CardContent className="flex h-full min-h-[250px] flex-col justify-between p-7">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex size-14 items-center justify-center rounded-lg border bg-background text-muted-foreground">
+              {icon}
+            </div>
+            <Separator className="w-16 transition-colors group-hover:bg-foreground" />
+          </div>
+          <div>
+            <h2 className="font-serif text-4xl font-semibold tracking-normal text-foreground">
+              {title}
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-6 text-muted-foreground">{body}</p>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }

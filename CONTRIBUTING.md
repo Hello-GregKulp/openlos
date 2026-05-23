@@ -17,6 +17,7 @@ OpenLOS is a quiet local-first tool for professional support letters and human a
 cp .env.example .env
 npm install
 npm run prisma:generate
+npx prisma migrate dev
 npm run dev
 ```
 
@@ -26,6 +27,7 @@ Useful validation commands:
 npm run typecheck
 npm run lint
 npm run build
+npx prisma validate
 ```
 
 ## Contribution Guidelines
@@ -63,7 +65,7 @@ Before adding a dependency, consider:
 - Drafts are editable.
 - Frozen versions are immutable.
 - Endorsements attach only to frozen versions.
-- Signer links must refer to the exact frozen version.
+- Supporter request links must refer to the exact frozen version.
 - Expired endorsements should remain visible as expired unless a future project decision changes that rule.
 - Exported documents must show provenance metadata.
 - Contributors must not add legal-signature claims without an explicit project decision.

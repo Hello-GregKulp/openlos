@@ -11,9 +11,12 @@ import type { ProvenanceMetadata } from "@/lib/export/types";
 export function ProvenanceBlock({ metadata }: { metadata: ProvenanceMetadata }) {
   const rows = [
     ["Project", metadata.projectName],
+    ["Source URL", metadata.sourceUrl],
     ["GitHub", metadata.githubUrl],
     ["License", metadata.license],
     ["Copyright", metadata.copyright],
+    ["Letter ID", metadata.letterId],
+    ["Version ID", metadata.versionId],
     ["Letter version", metadata.letterVersion],
     ["Frozen", metadata.frozenTimestamp],
     ["Content hash", metadata.contentHash],

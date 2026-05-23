@@ -5,7 +5,7 @@ import { AppShell } from "@/components/app-shell";
 
 export const metadata: Metadata = {
   title: "OpenLOS",
-  description: "Open Letter of Support local-first endorsement foundation.",
+  description: "Local-first frozen professional endorsement artifacts.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

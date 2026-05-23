@@ -1,15 +1,13 @@
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
+import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getSignatureRequestByToken } from "@/lib/openlos-data";
+
+export const dynamic = "force-dynamic";
 
 export default async function SubmittedPage({
   params,
@@ -17,23 +15,27 @@ export default async function SubmittedPage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  const request = await getSignatureRequestByToken(token);
+
+  if (!request) {
+    notFound();
+  }
 
   return (
     <>
       <PageHeader
         eyebrow="Submitted"
         title="Endorsement received"
-        description={`The endorsement for token ${token} has been recorded in the local UI flow placeholder.`}
+        description="The endorsement has been recorded in the candidate's local OpenLOS database."
         status="complete"
       />
       <section className="px-5 py-8 sm:px-8 lg:px-12">
         <Card className="max-w-2xl">
           <CardHeader>
             <CheckCircle2 className="mb-3 size-8 text-muted-foreground" />
-            <CardTitle>Thank you for reviewing the frozen letter.</CardTitle>
+            <CardTitle>Thank you for reviewing the frozen version.</CardTitle>
             <CardDescription>
-              The candidate will see this endorsement attached to the exact version you
-              reviewed. Expiration and status should remain visible in exports.
+              Your endorsement is tied to {request.letterVersion.letter.title} v{request.letterVersion.versionNumber}. The candidate will see its active or expired status in OpenLOS exports.
             </CardDescription>
           </CardHeader>
           <CardContent>

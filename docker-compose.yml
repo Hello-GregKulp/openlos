@@ -6,13 +6,16 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: ${DATABASE_URL:-file:/data/openlos.db}
+      DATABASE_URL: file:/data/openlos.db
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-OpenLOS <no-reply@localhost>}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-no-reply@localhost}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-OpenLOS}
+      SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+      SMTP_FROM: ${SMTP_FROM:-}
     ports:
       - "${OPENLOS_HOST_PORT:-3000}:3000"
     volumes:

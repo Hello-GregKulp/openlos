@@ -1,45 +1,84 @@
 # OpenLOS Architecture
 
-OpenLOS begins as a local-first Next.js application backed by SQLite through Prisma. The first pass uses mock data in the UI while the schema and service boundaries prepare for persistence.
+OpenLOS is a local-first Next.js application backed by SQLite through Prisma. The core workflow is persistence-backed: multiple letters, drafts, frozen versions, supporter requests, endorsements, export records, and audit events are stored in the local database.
 
 ## System Diagram
 
 ```mermaid
 flowchart LR
   Browser["Candidate local browser"] --> App["Next.js app"]
-  App --> Drafting["Letter drafting"]
-  Drafting --> Freeze["Freeze and versioning"]
-  Freeze --> Database["SQLite database"]
-  Database --> Frozen["Frozen letter version"]
-  Frozen --> Email["Email invite service"]
-  Email --> Link["Signer review link"]
-  Link --> Capture["Endorsement capture"]
+  App --> Drafting["Draft editing"]
+  Drafting --> Database["SQLite database"]
+  Drafting --> Freeze["Freeze immutable version"]
+  Freeze --> Database
+  Database --> Frozen["Frozen version"]
+  Frozen --> Request["Supporter request"]
+  Request --> Email["Optional SMTP"]
+  Request --> Link["Manual request link"]
+  Email --> Link
+  Link --> Capture["Supporter endorsement"]
   Capture --> Database
   Frozen --> Export["Export engine"]
   Capture --> Export
-  Export --> PDF["PDF output"]
-  Export --> DOCX["DOCX output"]
-  Export --> Footer["Provenance footer"]
+  Export --> Printable["Printable PDF view"]
+  Export --> DOCX["DOCX download"]
+  Export --> Footer["Provenance block"]
 ```
 
 ## Application Layers
 
-- `app/` contains Next.js routes and page-level UI.
+- `app/` contains Next.js routes, route handlers, and server actions.
 - `components/` contains shared layout, document, form, and shadcn-style UI primitives.
-- `lib/mock-data.ts` provides local data for the first UI pass.
-- `lib/db.ts` initializes Prisma for future persistence-backed flows.
+- `lib/db.ts` initializes Prisma.
+- `lib/openlos-data.ts` centralizes Prisma-backed read models for pages and exports.
 - `lib/email/` isolates Nodemailer setup and request email templates.
-- `lib/export/` isolates PDF, DOCX, and provenance metadata boundaries.
-- `prisma/schema.prisma` defines the SQLite data model.
+- `lib/export/` isolates printable HTML, DOCX, and provenance metadata boundaries.
+- `prisma/schema.prisma` and `prisma/migrations/` define the SQLite data model.
+
+## Letter Version Lineage
+
+The persistence model is explicit about local files:
+
+```text
+Letter
+ -> active editable Draft
+ -> Frozen Version v1
+ -> Frozen Version v2
+ -> Frozen Version v3
+```
+
+`LetterDraft` belongs to exactly one `Letter`. `LetterVersion` also belongs to exactly one `Letter`, and endorsements, requests, and export records attach to a specific frozen version. A draft can record `sourceVersionId` when it is created from a frozen version, but that source version remains immutable and keeps its endorsements and exports.
+
+Global "current letter" shortcuts should not be used for save, freeze, request, or export behavior. Routes either browse all letters or operate on an explicit `letterId`/`versionId`.
+
+## SQLite Paths
+
+Local npm development uses:
+
+```env
+DATABASE_URL="file:./dev.db"
+```
+
+Docker uses:
+
+```env
+DATABASE_URL="file:/data/openlos.db"
+```
+
+Prisma resolves relative SQLite paths from the Prisma schema directory. `file:./dev.db` resolves to `prisma/dev.db`; `file:./prisma/dev.db` can resolve to `prisma/prisma/dev.db` and should be avoided.
 
 ## Trust Rules
 
-1. Drafts are editable.
-2. Frozen versions are immutable.
-3. Endorsements attach only to a frozen version.
-4. If a letter is edited after freezing, that creates or requires a new version.
-5. Pending signature links refer to the exact frozen version.
-6. Expired endorsements are not active.
-7. Expired endorsements may render faded or expired rather than disappearing.
-8. The app does not claim legal e-signature compliance.
-9. Exported documents clearly show provenance metadata.
+1. Multiple letters can coexist in the same local SQLite database.
+2. Drafts are editable and saved locally under one letter.
+3. Frozen versions are immutable content snapshots under that same letter.
+4. Endorsements attach only to a frozen version.
+5. Creating a draft from a frozen version does not mutate the frozen version or move its endorsements.
+6. If a letter is edited after freezing, the edited content needs a new frozen version.
+7. Supporter request links refer to the exact frozen version.
+8. Request links automatically expire after 3 months.
+9. Supporters choose endorsement validity from 14 days to 1 year.
+10. Expired endorsements are not active.
+11. Expired endorsements remain visible as expired rather than disappearing.
+12. The app does not claim legal e-signature compliance.
+13. Exported documents clearly show provenance metadata for the specific frozen version.
