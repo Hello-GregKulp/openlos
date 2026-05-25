@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:lineage": "prisma generate && node --test tests/letter-lineage.test.mjs",
+    "test:assets": "prisma generate && tsc lib/local-asset-management.ts --outDir /tmp/openlos-asset-tests --module commonjs --moduleResolution node --target ES2022 --skipLibCheck --esModuleInterop --noEmit false && node --test tests/asset-management.test.mjs",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev --name init",
     "prisma:studio": "prisma studio",

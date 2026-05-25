@@ -56,6 +56,21 @@ Use **Open File** to browse all saved letters in SQLite. Selecting a letter open
 
 Creating a revision from a frozen version copies that frozen snapshot into a new editable draft for the same letter. The source frozen version remains immutable, endorsements stay attached to that source version, and prior exports remain tied to their original frozen version.
 
+## Local Asset Deletion
+
+OpenLOS deletion is local-only. It removes records from this local SQLite-backed OpenLOS instance; it does not revoke, delete, edit, or retrieve files that were already exported, emailed, downloaded, printed, or shared elsewhere. In short, local-first deletion is not global revocation.
+
+Local asset controls use explicit confirmation language:
+
+- **Delete local copy** for a letter removes the local letter record, its active draft, frozen versions, signature requests, endorsements/signatures, and export records.
+- **Delete local draft** removes only the active editable draft. Prior frozen versions and source frozen versions remain.
+- **Delete frozen version locally** removes that frozen version plus requests, endorsements/signatures, and export records attached to that version. It does not delete sibling frozen versions or the parent letter.
+- **Remove endorsement from this local instance** removes the local endorsement/signature record for that frozen version.
+- **Delete local request** removes the request link record. Existing endorsements are kept unless the endorsement, frozen version, or letter is explicitly deleted.
+- **Delete export record** removes only local export history. Previously exported or shared PDF/DOCX files are not affected.
+
+Hosted and multi-user deletion semantics are future work. OpenLOS currently treats deletion as local archive management, not as legal revocation, signer-side self-service, or deletion from someone else's inbox, downloads folder, hosted app, tunnel session, or exported document.
+
 ## Endorsement Loop
 
 1. Write draft.

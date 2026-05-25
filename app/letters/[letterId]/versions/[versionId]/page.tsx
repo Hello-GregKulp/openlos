@@ -3,7 +3,13 @@ import { FilePenLine, LockKeyhole, MailPlus, PackageOpen } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import { createDraftFromVersionAction } from "@/app/actions";
+import { AssetManagementNotice } from "@/components/asset-management-notice";
 import { DocumentPreview } from "@/components/document-preview";
+import {
+  EndorsementDeleteDialog,
+  FrozenVersionDeleteDialog,
+  SignatureRequestDeleteDialog,
+} from "@/components/local-asset-delete-dialog";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,10 +25,13 @@ export const dynamic = "force-dynamic";
 
 export default async function FrozenVersionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ letterId: string; versionId: string }>;
+  searchParams?: Promise<{ assetDeleted?: string; assetDeleteError?: string }>;
 }) {
   const { letterId, versionId } = await params;
+  const query = searchParams ? await searchParams : {};
   const version = await getFrozenVersion(versionId);
 
   if (!version || version.letterId !== letterId) {
@@ -54,6 +63,7 @@ export default async function FrozenVersionPage({
             Export
           </Link>
         </Button>
+        <FrozenVersionDeleteDialog versionId={version.id} />
       </PageHeader>
       <section className="grid gap-6 bg-muted/20 px-5 py-8 sm:px-8 lg:grid-cols-[0.66fr_0.34fr] lg:px-12">
         <DocumentPreview
@@ -67,6 +77,10 @@ export default async function FrozenVersionPage({
           showEndorsements
         />
         <aside className="grid content-start gap-6">
+          <AssetManagementNotice
+            deleted={query.assetDeleted}
+            error={query.assetDeleteError}
+          />
           <Card className="border-foreground/20 bg-background shadow-document">
             <CardHeader>
               <div className="mb-2 flex size-11 items-center justify-center rounded-lg border bg-muted/30">
@@ -105,6 +119,43 @@ export default async function FrozenVersionPage({
           </Card>
           <Card>
             <CardHeader>
+              <CardTitle>Endorsements</CardTitle>
+              <CardDescription>
+                Endorsements and signatures are attached only to this frozen version.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {endorsements.length ? (
+                endorsements.map((endorsement) => (
+                  <div className="rounded-lg border bg-background p-4" key={endorsement.id}>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{endorsement.fullName}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {endorsement.roleTitle} | signed {endorsement.signedAtLabel}
+                        </p>
+                        <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                          Valid through {endorsement.endorsementExpiresAtLabel}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={endorsement.status === "active" ? "outline" : "muted"}>
+                          {endorsement.status}
+                        </Badge>
+                        <EndorsementDeleteDialog endorsementId={endorsement.id} />
+                      </div>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm leading-6 text-muted-foreground">
+                  No endorsements have been recorded for this frozen version.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
               <CardTitle>Request status</CardTitle>
               <CardDescription>
                 Request links expire separately from endorsement validity.
@@ -114,16 +165,24 @@ export default async function FrozenVersionPage({
               {requests.length ? (
                 requests.map((request) => (
                   <div className="rounded-lg border bg-background p-4" key={request.id}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-medium">{request.email}</p>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{request.email}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           Link expires {request.expiresAtLabel}
                         </p>
                       </div>
-                      <Badge variant={request.status === "endorsed" ? "outline" : "muted"}>
-                        {request.status}
-                      </Badge>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={request.status === "endorsed" ? "outline" : "muted"}>
+                          {request.status}
+                        </Badge>
+                        <SignatureRequestDeleteDialog
+                          requestId={request.id}
+                          returnTo="version"
+                          hasEndorsement={request.hasEndorsement}
+                          triggerLabel="Delete request"
+                        />
+                      </div>
                     </div>
                   </div>
                 ))

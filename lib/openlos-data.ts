@@ -203,10 +203,26 @@ export function serializeSignatureRequest(request: {
     email: request.email,
     token: request.token,
     status,
+    hasEndorsement: Boolean(request.endorsement),
     sentAt: request.sentAt.toISOString(),
     sentAtLabel: formatDateTime(request.sentAt),
     expiresAt: request.expiresAt?.toISOString() ?? null,
     expiresAtLabel: request.expiresAt ? formatDateTime(request.expiresAt) : "No expiration set",
+  };
+}
+
+export function serializeExportRecord(record: {
+  id: string;
+  format: string;
+  generatedAt: Date;
+  contentHash: string;
+}) {
+  return {
+    id: record.id,
+    format: record.format.toUpperCase(),
+    generatedAt: record.generatedAt.toISOString(),
+    generatedAtLabel: formatDateTime(record.generatedAt),
+    contentHash: record.contentHash,
   };
 }
 

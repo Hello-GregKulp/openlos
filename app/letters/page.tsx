@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, FilePlus2, FileText, History } from "lucide-react";
 
+import { AssetManagementNotice } from "@/components/asset-management-notice";
+import { LetterDeleteDialog } from "@/components/local-asset-delete-dialog";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,8 +11,13 @@ import { getLetterBrowseItems } from "@/lib/openlos-data";
 
 export const dynamic = "force-dynamic";
 
-export default async function LettersPage() {
+export default async function LettersPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ assetDeleted?: string; assetDeleteError?: string }>;
+}) {
   const letters = await getLetterBrowseItems();
+  const query = searchParams ? await searchParams : {};
 
   return (
     <>
@@ -27,6 +34,11 @@ export default async function LettersPage() {
         </Button>
       </PageHeader>
       <section className="px-5 py-8 sm:px-8 lg:px-12">
+        <AssetManagementNotice
+          deleted={query.assetDeleted}
+          error={query.assetDeleteError}
+          className="mb-4"
+        />
         {letters.length ? (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {letters.map((letter) => (
@@ -67,12 +79,18 @@ export default async function LettersPage() {
                       Draft derived from Frozen Version v{letter.draftSourceVersionNumber}.
                     </p>
                   ) : null}
-                  <Button asChild variant="outline" className="w-full">
-                    <Link href={"/letters/" + letter.id}>
-                      Open letter
-                      <ArrowRight />
-                    </Link>
-                  </Button>
+                  <div className="grid gap-2">
+                    <Button asChild variant="outline" className="w-full">
+                      <Link href={"/letters/" + letter.id}>
+                        Open letter
+                        <ArrowRight />
+                      </Link>
+                    </Button>
+                    <LetterDeleteDialog
+                      letterId={letter.id}
+                      triggerClassName="w-full"
+                    />
+                  </div>
                 </CardContent>
               </Card>
             ))}

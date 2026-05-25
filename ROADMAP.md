@@ -30,6 +30,27 @@ OpenLOS is a focused local-first product foundation. The roadmap favors provenan
 - Improve error handling for unavailable databases and failed migrations.
 - Add optional seed/demo command separate from production local data.
 
+## Auth and Multi-Surface Asset Management
+
+The MVP should stay local-first and should not overbuild hosted deletion semantics before the community has reviewed the trust model. Hosted or multi-user OpenLOS introduces harder asset-management questions:
+
+- Who can delete a letter, draft, frozen version, request, endorsement, signature, or export record.
+- Who can revoke an endorsement, and whether revocation means hiding, detaching, expiring, or preserving the original audit context.
+- Whether supporters can self-manage prior endorsements without giving candidate-side users surprising control over supporter records.
+- Whether candidate-side deletion should hide endorsement audit records, preserve them, or use a privacy-preserving tombstone.
+- How deletes should behave across the local app, hosted app, exported PDF/DOCX files, emailed documents, downloaded files, and tunnel-based access.
+- Whether deletion should become archive/soft-delete instead of hard-delete once multiple users or hosted surfaces exist.
+- Whether contributors should help design a safe authentication and authorization model before hosted mode is accepted.
+
+Community contribution is explicitly requested on:
+
+- Signer/supporter self-service revocation.
+- Local vs hosted deletion semantics.
+- Soft delete vs hard delete.
+- Audit trail expectations.
+- Privacy-preserving deletion UX.
+- Multi-user/auth model design.
+
 ## Later
 
 - Local encrypted database option.

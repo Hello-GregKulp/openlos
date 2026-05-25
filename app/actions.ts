@@ -15,6 +15,14 @@ import { prisma } from "@/lib/db";
 import { sendEndorsementRequestEmail, sendSmtpTestEmail } from "@/lib/email/service";
 import { createContentHash } from "@/lib/hash";
 import {
+  deleteDraftLocal,
+  deleteEndorsementLocal,
+  deleteExportRecordLocal,
+  deleteFrozenVersionLocal,
+  deleteLetterLocal,
+  deleteSignatureRequestLocal,
+} from "@/lib/local-asset-management";
+import {
   connectivitySettingsSchema,
   endorsementSchema,
   getFormString,
@@ -525,6 +533,113 @@ export async function submitEndorsementAction(
     message: "Endorsement recorded in local SQLite.",
     redirectTo: `/sign/${token}/submitted`,
   };
+}
+
+export async function deleteLetterAction(formData: FormData) {
+  const letterId = getFormString(formData, "letterId");
+  const result = letterId ? await deleteLetterLocal(prisma, letterId) : null;
+
+  if (!result) {
+    redirect("/letters?assetDeleteError=missing-letter");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/letters");
+
+  redirect("/letters?assetDeleted=letter");
+}
+
+export async function deleteDraftAction(formData: FormData) {
+  const letterId = getFormString(formData, "letterId");
+  const result = letterId ? await deleteDraftLocal(prisma, letterId) : null;
+
+  if (!result) {
+    redirect(`/letters/${letterId || ""}?assetDeleteError=missing-draft`);
+  }
+
+  revalidatePath("/");
+  revalidatePath("/letters");
+  revalidatePath(`/letters/${result.letterId}`);
+
+  redirect(`/letters/${result.letterId}?assetDeleted=draft`);
+}
+
+export async function deleteFrozenVersionAction(formData: FormData) {
+  const versionId = getFormString(formData, "versionId");
+  const result = versionId ? await deleteFrozenVersionLocal(prisma, versionId) : null;
+
+  if (!result) {
+    redirect("/letters?assetDeleteError=missing-version");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/letters");
+  revalidatePath(`/letters/${result.letterId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}/requests`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}/exports`);
+
+  redirect(`/letters/${result.letterId}?assetDeleted=version`);
+}
+
+export async function deleteEndorsementAction(formData: FormData) {
+  const endorsementId = getFormString(formData, "endorsementId");
+  const result = endorsementId ? await deleteEndorsementLocal(prisma, endorsementId) : null;
+
+  if (!result) {
+    redirect("/letters?assetDeleteError=missing-endorsement");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/letters");
+  revalidatePath(`/letters/${result.letterId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}/requests`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}/exports`);
+
+  redirect(
+    `/letters/${result.letterId}/versions/${result.versionId}?assetDeleted=endorsement`,
+  );
+}
+
+export async function deleteSignatureRequestAction(formData: FormData) {
+  const requestId = getFormString(formData, "requestId");
+  const returnTo = getFormString(formData, "returnTo");
+  const result = requestId ? await deleteSignatureRequestLocal(prisma, requestId) : null;
+
+  if (!result) {
+    redirect("/letters?assetDeleteError=missing-request");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/letters");
+  revalidatePath(`/letters/${result.letterId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}/requests`);
+
+  const path =
+    returnTo === "version"
+      ? `/letters/${result.letterId}/versions/${result.versionId}`
+      : `/letters/${result.letterId}/versions/${result.versionId}/requests`;
+
+  redirect(`${path}?assetDeleted=request`);
+}
+
+export async function deleteExportRecordAction(formData: FormData) {
+  const exportRecordId = getFormString(formData, "exportRecordId");
+  const result = exportRecordId ? await deleteExportRecordLocal(prisma, exportRecordId) : null;
+
+  if (!result) {
+    redirect("/letters?assetDeleteError=missing-export");
+  }
+
+  revalidatePath("/");
+  revalidatePath("/letters");
+  revalidatePath(`/letters/${result.letterId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}`);
+  revalidatePath(`/letters/${result.letterId}/versions/${result.versionId}/exports`);
+
+  redirect(`/letters/${result.letterId}/versions/${result.versionId}/exports?assetDeleted=export`);
 }
 
 function flattenErrors(errors: Record<string, string[] | undefined>): FormErrors {

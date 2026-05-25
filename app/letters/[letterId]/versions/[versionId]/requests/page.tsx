@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ExternalLink, Link2, MailCheck } from "lucide-react";
 import { notFound } from "next/navigation";
 
+import { AssetManagementNotice } from "@/components/asset-management-notice";
+import { SignatureRequestDeleteDialog } from "@/components/local-asset-delete-dialog";
 import { PageHeader } from "@/components/page-header";
 import { EndorsementRequestForm } from "@/components/request-form";
 import { Badge } from "@/components/ui/badge";
@@ -14,10 +16,13 @@ export const dynamic = "force-dynamic";
 
 export default async function RequestsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ letterId: string; versionId: string }>;
+  searchParams?: Promise<{ assetDeleted?: string; assetDeleteError?: string }>;
 }) {
   const { letterId, versionId } = await params;
+  const query = searchParams ? await searchParams : {};
   const version = await getFrozenVersion(versionId);
 
   if (!version || version.letterId !== letterId) {
@@ -38,6 +43,10 @@ export default async function RequestsPage({
       />
       <section className="grid gap-6 px-5 py-8 sm:px-8 lg:grid-cols-[0.42fr_0.58fr] lg:px-12">
         <div className="grid content-start gap-6">
+          <AssetManagementNotice
+            deleted={query.assetDeleted}
+            error={query.assetDeleteError}
+          />
           <Card>
             <CardHeader>
               <div className="mb-2 flex size-10 items-center justify-center rounded-lg border bg-muted/35">
@@ -82,13 +91,13 @@ export default async function RequestsPage({
                   className="flex flex-col gap-4 rounded-lg border bg-background p-4 sm:flex-row sm:items-center sm:justify-between"
                   key={request.id}
                 >
-                  <div>
-                    <p className="text-sm font-medium">{request.email}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{request.email}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       Created {request.sentAtLabel} | Request link expires {request.expiresAtLabel}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={request.status === "endorsed" ? "outline" : "muted"}>
                       {request.status}
                     </Badge>
@@ -98,6 +107,10 @@ export default async function RequestsPage({
                         <ExternalLink />
                       </Link>
                     </Button>
+                    <SignatureRequestDeleteDialog
+                      requestId={request.id}
+                      hasEndorsement={request.hasEndorsement}
+                    />
                   </div>
                 </div>
               ))
